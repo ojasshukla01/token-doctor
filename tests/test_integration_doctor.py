@@ -21,8 +21,10 @@ def temp_config(tmp_path):
 
 
 @respx.mock
-def test_doctor_run_github_integration(temp_config):
+def test_doctor_run_github_integration(temp_config, monkeypatch):
     """Mock GitHub API and changelog; run token check and changes fetch."""
+    # CI/headless runners have no OS keychain; allow encrypted-file fallback for this test.
+    monkeypatch.setenv("TOKEN_DOCTOR_ALLOW_FALLBACK", "1")
     # Mock /user
     respx.get("https://api.github.com/user").mock(
         return_value=Response(200, json={"login": "testuser", "id": 1})
