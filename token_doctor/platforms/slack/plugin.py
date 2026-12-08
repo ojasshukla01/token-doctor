@@ -10,7 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://slack.com/api/auth.test"]
 CHANGELOG_FEEDS = [
-    "https://api.slack.com/changelog/feed",  # if exists; else blog
+    "https://docs.slack.dev/changelog/rss.xml",
 ]
 DOCS_LINKS = ["https://api.slack.com/methods/auth.test", "https://api.slack.com/changelog"]
 
@@ -79,9 +79,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("SlackPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "SlackPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

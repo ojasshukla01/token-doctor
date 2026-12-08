@@ -13,9 +13,7 @@ from token_doctor.core.schema import CheckResult, CheckStatus, NormalizedEvent
 from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.pinterest.com/v5/user_account"]
-CHANGELOG_FEEDS = [
-    "https://developers.pinterest.com/blog/feed",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://developers.pinterest.com/docs/api/v5/",
     "https://developers.pinterest.com/blog",
@@ -91,9 +89,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("PinterestPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "PinterestPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

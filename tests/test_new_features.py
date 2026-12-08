@@ -99,6 +99,7 @@ def test_cache_get_event_counts_after_upsert(tmp_path):
     db = tmp_path / "cache.sqlite"
     init_db(db)
     from datetime import datetime, timezone
+
     events = [
         NormalizedEvent(
             platform="github",
@@ -159,6 +160,7 @@ def test_cache_get_next_deadlines_empty(tmp_path):
 def test_report_to_html_contains_platform():
     """report_to_html produces HTML containing platform name."""
     from datetime import datetime, timezone
+
     report = PlatformReport(
         platform="test_platform",
         generated_at=datetime.now(timezone.utc),
@@ -189,13 +191,55 @@ def test_token_set_env_reads_from_env(tmp_path):
     config.add_profile("github")
     save_config(config)
     with (
-        patch.dict(os.environ, {"TEST_TOKEN_ENV": "ghp_abcdef123456789012345678901234"}, clear=False),
+        patch.dict(
+            os.environ,
+            {
+                "TEST_TOKEN_ENV": "ghp_abcdef123456789012345678901234",
+                "TOKEN_DOCTOR_ALLOW_FALLBACK": "1",
+            },
+            clear=False,
+        ),
         patch("token_doctor.cli.main.load_config", return_value=config),
     ):
         runner = CliRunner()
         result = runner.invoke(app, ["token", "set", "github", "--env", "TEST_TOKEN_ENV"])
     assert result.exit_code == 0
     assert "stored" in result.output.lower()
+
+
+def test_no_command_prints_raw_token(tmp_path):
+    """No CLI command ever prints the raw token in stdout/stderr.
+
+    Security: Asserts that token info, status, and similar commands never leak
+    the actual token; only metadata (fingerprint, last 4) is shown.
+    """
+    raw_token = "ghp_SecretTokenNeverPrinted123456789012345678"
+    config = TokenDoctorConfig(config_dir=tmp_path)
+    ensure_config_dir(config)
+    save_config(config)
+    init_db(config.effective_db_path)
+    config.add_profile("github")
+    save_config(config)
+    with (
+        patch.dict(
+            os.environ,
+            {
+                "TEST_RAW_TOKEN": raw_token,
+                "TOKEN_DOCTOR_ALLOW_FALLBACK": "1",
+            },
+            clear=False,
+        ),
+        patch("token_doctor.cli.main.load_config", return_value=config),
+    ):
+        runner = CliRunner()
+        runner.invoke(app, ["token", "set", "github", "--env", "TEST_RAW_TOKEN"])
+        for cmd in [["token", "info", "github"], ["status"]]:
+            result = runner.invoke(app, cmd)
+            try:
+                combined = (result.output or "") + (result.stderr or "")
+            except ValueError:
+                combined = result.output or ""
+            assert raw_token not in combined, f"Raw token leaked in {cmd} output"
 
 
 def test_init_prints_next_step(tmp_path):
@@ -267,7 +311,9 @@ def test_report_format_html_writes_file(tmp_path):
     out_dir = tmp_path / "reports"
     with patch("token_doctor.cli.main.load_config", return_value=config):
         runner = CliRunner()
-        result = runner.invoke(app, ["report", "github", "--output-dir", str(out_dir), "--format", "html"])
+        result = runner.invoke(
+            app, ["report", "github", "--output-dir", str(out_dir), "--format", "html"]
+        )
     assert result.exit_code == 0
     html_file = out_dir / "github.html"
     assert html_file.exists()

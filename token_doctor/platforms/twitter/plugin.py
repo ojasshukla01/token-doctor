@@ -17,8 +17,7 @@ DECLARED_ENDPOINTS = [
     "https://api.x.com/2/users/me",
 ]
 CHANGELOG_FEEDS = [
-    "https://blog.twitter.com/developer/en_us/blog/feed",
-    "https://developer.twitter.com/en/blog/feed",
+    "https://docs.x.com/changelog/rss.xml",
 ]
 DOCS_LINKS = [
     "https://developer.twitter.com/en/docs/twitter-api",
@@ -96,9 +95,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("TwitterPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "TwitterPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

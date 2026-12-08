@@ -59,6 +59,10 @@ ignore = ["E501", "B904", "B008"]
 "__init__.py" = ["F401"]
 "token_doctor/cli/main.py" = ["B008"]
 
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

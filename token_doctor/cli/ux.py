@@ -89,6 +89,7 @@ def try_rich_table(headers: list[str], rows: list[list[str]]) -> bool:
     try:
         from rich.console import Console
         from rich.table import Table
+
         table = Table()
         for h in headers:
             table.add_column(h)
@@ -103,6 +104,7 @@ def try_rich_table(headers: list[str], rows: list[list[str]]) -> bool:
 def echo_next_step_init() -> None:
     """Print next-step hint after init."""
     import typer
+
     typer.echo("Next: token-doctor profile add <platform>")
     typer.echo("Then: token-doctor token set <platform>")
 
@@ -110,4 +112,5 @@ def echo_next_step_init() -> None:
 def echo_next_step_token_check_failed(platform: str) -> None:
     """Print hint when token check failed (no token or invalid)."""
     import typer
+
     typer.echo(f"Consider: token-doctor token set {platform}", err=True)

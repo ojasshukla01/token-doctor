@@ -1,6 +1,5 @@
 """Integration test: mock HTTP and run doctor run github."""
 
-
 from datetime import datetime
 
 import pytest
@@ -25,7 +24,9 @@ def temp_config(tmp_path):
 def test_doctor_run_github_integration(temp_config):
     """Mock GitHub API and changelog; run token check and changes fetch."""
     # Mock /user
-    respx.get("https://api.github.com/user").mock(return_value=Response(200, json={"login": "testuser", "id": 1}))
+    respx.get("https://api.github.com/user").mock(
+        return_value=Response(200, json={"login": "testuser", "id": 1})
+    )
     # Mock changelog feed
     respx.get("https://github.blog/changelog/feed/").mock(
         return_value=Response(
@@ -39,6 +40,7 @@ def test_doctor_run_github_integration(temp_config):
     )
     set_token("github", "ghp_testtoken123456789012345678901234", temp_config.config_dir)
     from token_doctor.core.plugin_loader import get_all_plugins
+
     plugins = get_all_plugins()
     plug = plugins["github"]
     # Token checks (will use mocked /user)

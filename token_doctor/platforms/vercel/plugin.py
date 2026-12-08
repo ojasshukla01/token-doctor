@@ -10,8 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.vercel.com/v2/user"]
 CHANGELOG_FEEDS = [
-    "https://vercel.com/blog/feed",
-    "https://vercel.com/changelog/feed",  # if exists
+    "https://vercel.com/atom",
 ]
 DOCS_LINKS = ["https://vercel.com/docs/rest-api", "https://vercel.com/changelog"]
 
@@ -85,9 +84,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("VercelPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "VercelPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

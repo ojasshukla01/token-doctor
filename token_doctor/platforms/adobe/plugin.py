@@ -16,9 +16,7 @@ DECLARED_ENDPOINTS = [
     "https://ims-na1.adobelogin.com/ims/userinfo",
     "https://usermanagement.adobe.io/v2/usermanagement/users/me",
 ]
-CHANGELOG_FEEDS = [
-    "https://developer.adobe.com/feed.xml",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://developer.adobe.com/",
     "https://experienceleague.adobe.com/docs/developer.html",
@@ -94,9 +92,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("AdobePlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "AdobePlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

@@ -1,6 +1,5 @@
 """Tests for exception hierarchy and API error handling."""
 
-
 from token_doctor.core.exceptions import (
     APIError,
     AuthenticationError,

@@ -17,9 +17,7 @@ DECLARED_ENDPOINTS = [
     "https://login.salesforce.com/services/oauth2/userinfo",
     "https://{instance}.salesforce.com/services/oauth2/userinfo",
 ]
-CHANGELOG_FEEDS = [
-    "https://developer.salesforce.com/blogs/feed",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://developer.salesforce.com/docs/apis",
     "https://developer.salesforce.com/blogs",
@@ -31,7 +29,10 @@ metadata = {
     "documentation_links": DOCS_LINKS,
     "declared_endpoints": DECLARED_ENDPOINTS,
     "sources_monitored": CHANGELOG_FEEDS,
-    "data_collected": ["userinfo (user_id, preferred_username) for validation", "developer blog feed"],
+    "data_collected": [
+        "userinfo (user_id, preferred_username) for validation",
+        "developer blog feed",
+    ],
 }
 
 
@@ -105,9 +106,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("SalesforcePlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "SalesforcePlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

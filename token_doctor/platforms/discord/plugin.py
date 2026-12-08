@@ -10,8 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://discord.com/api/v10/users/@me"]
 CHANGELOG_FEEDS = [
-    "https://discord.com/blog/feed",
-    "https://discord.com/developers/docs/feed",  # if exists
+    "https://docs.discord.com/developers/change-log/rss.xml",
 ]
 DOCS_LINKS = ["https://discord.com/developers/docs/", "https://discord.com/blog"]
 
@@ -85,9 +84,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("DiscordPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "DiscordPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

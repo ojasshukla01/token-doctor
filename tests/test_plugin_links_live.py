@@ -87,7 +87,12 @@ def test_plugin_link_reachable(platform: str, url_kind: str, url: str) -> None:
     ok, status_code, message = _check_url_reachable(url)
     msg_lower = message.lower()
     if status_code is None:
-        if "connection" in msg_lower or "timeout" in msg_lower or "certificate" in msg_lower or "ssl" in msg_lower:
+        if (
+            "connection" in msg_lower
+            or "timeout" in msg_lower
+            or "certificate" in msg_lower
+            or "ssl" in msg_lower
+        ):
             pytest.skip(f"Unreachable or TLS issue (CI/firewall): {message}")
         raise AssertionError(f"{platform} {url_kind} {url!r}: {message}")
     assert ok, (

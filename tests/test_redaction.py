@@ -1,6 +1,5 @@
 """Tests for redaction module: tokens and JWT strings must be masked."""
 
-
 from token_doctor.core.redaction import (
     REDACT_PLACEHOLDER,
     is_likely_jwt,
@@ -41,6 +40,7 @@ def test_redact_dict_secret_keys():
 def test_redact_exception_message():
     class SampleError(Exception):
         pass
+
     e = SampleError("Failed with token ghp_abcdef123456789012345678901234567890")
     out = redact_exception_message(e)
     assert "ghp_" not in out

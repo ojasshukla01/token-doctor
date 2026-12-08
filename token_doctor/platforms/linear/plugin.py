@@ -10,9 +10,12 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.linear.app/graphql"]
 CHANGELOG_FEEDS = [
-    "https://linear.app/blog/feed",
+    "https://linear.app/rss/changelog.xml",
 ]
-DOCS_LINKS = ["https://developers.linear.app/docs/graphql/working-with-the-graphql-api", "https://linear.app/blog"]
+DOCS_LINKS = [
+    "https://developers.linear.app/docs/graphql/working-with-the-graphql-api",
+    "https://linear.app/blog",
+]
 
 metadata = {
     "platform": "linear",
@@ -102,9 +105,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("LinearPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "LinearPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

@@ -13,7 +13,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 # Token stored in token-doctor is expected as "AccountSid:AuthToken" or we use token as Auth Token and need sid in config.
 DECLARED_ENDPOINTS = ["https://api.twilio.com/2010-04-01/Accounts.json"]
 CHANGELOG_FEEDS = [
-    "https://www.twilio.com/blog/feed",
+    "https://www.twilio.com/en-us/changelog.feed.xml",
 ]
 DOCS_LINKS = ["https://www.twilio.com/docs/usage/api", "https://www.twilio.com/blog"]
 
@@ -131,9 +131,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("TwilioPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "TwilioPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

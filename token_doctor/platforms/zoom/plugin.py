@@ -10,7 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.zoom.us/v2/users/me"]
 CHANGELOG_FEEDS = [
-    "https://developers.zoom.us/feed/",
+    "https://developers.zoom.us/changelog/rss.xml",
 ]
 DOCS_LINKS = ["https://developers.zoom.us/docs/api/", "https://developers.zoom.us/blog"]
 
@@ -84,9 +84,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("ZoomPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "ZoomPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

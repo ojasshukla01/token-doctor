@@ -16,9 +16,7 @@ DECLARED_ENDPOINTS = [
     "https://api.linkedin.com/v2/me",
     "https://api.linkedin.com/v2/userInfo",
 ]
-CHANGELOG_FEEDS = [
-    "https://www.linkedin.com/feed/rss/articles?topic=developer",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://learn.microsoft.com/en-us/linkedin/",
     "https://developer.linkedin.com/",
@@ -94,9 +92,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("LinkedInPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "LinkedInPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

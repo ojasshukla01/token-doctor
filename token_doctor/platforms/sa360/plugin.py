@@ -18,7 +18,7 @@ DECLARED_ENDPOINTS = [
     "https://searchads.googleapis.com/v2/customers:listAccessibleCustomers",
 ]
 CHANGELOG_FEEDS = [
-    "https://developers.google.com/google-ads/api/docs/release-notes/feed",
+    "https://developers.google.com/ads/blog/rss.xml",
 ]
 DOCS_LINKS = [
     "https://developers.google.com/search-ads/api/",
@@ -96,9 +96,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("SA360Plugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "SA360Plugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

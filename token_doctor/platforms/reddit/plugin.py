@@ -13,9 +13,7 @@ from token_doctor.core.schema import CheckResult, CheckStatus, NormalizedEvent
 from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://oauth.reddit.com/api/v1/me"]
-CHANGELOG_FEEDS = [
-    "https://www.reddit.com/r/redditdev/.rss",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = ["https://www.reddit.com/dev/api/", "https://github.com/reddit-archive/reddit/wiki"]
 
 metadata = {
@@ -93,9 +91,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("RedditPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "RedditPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

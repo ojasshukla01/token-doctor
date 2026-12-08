@@ -48,9 +48,7 @@ class TokenDoctorConfig(BaseModel):
             if options:
                 existing.options.update(options)
             return
-        self.profiles.append(
-            ProfileConfig(platform=platform, enabled=True, options=options or {})
-        )
+        self.profiles.append(ProfileConfig(platform=platform, enabled=True, options=options or {}))
 
     def remove_profile(self, platform: str) -> None:
         self.profiles = [p for p in self.profiles if p.platform != platform]
@@ -75,7 +73,9 @@ def load_config(config_path: Path | None = None) -> TokenDoctorConfig:
     if data.get("db_path"):
         data["db_path"] = Path(data["db_path"])
     try:
-        return TokenDoctorConfig(**{k: v for k, v in data.items() if k in TokenDoctorConfig.model_fields})
+        return TokenDoctorConfig(
+            **{k: v for k, v in data.items() if k in TokenDoctorConfig.model_fields}
+        )
     except Exception as e:
         raise ConfigError(f"Invalid config: {e}", {"path": str(path)}) from e
 

@@ -18,7 +18,7 @@ DECLARED_ENDPOINTS = [
 ]
 CHANGELOG_FEEDS = [
     "https://devblogs.microsoft.com/microsoft365dev/feed/",
-    "https://developer.microsoft.com/en-us/graph/blogs/feed/",
+    "https://developer.microsoft.com/en-us/graph/changelog/rss",
 ]
 DOCS_LINKS = [
     "https://learn.microsoft.com/en-us/graph/api/user-get",
@@ -95,9 +95,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("MicrosoftPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "MicrosoftPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

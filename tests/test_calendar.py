@@ -43,6 +43,7 @@ def test_events_to_ics_valid():
     events = _sample_events()
     ics = events_to_ics(events)
     from icalendar import Calendar
+
     cal = Calendar.from_ical(ics)
     assert cal is not None
 

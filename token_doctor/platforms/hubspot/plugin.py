@@ -17,7 +17,7 @@ DECLARED_ENDPOINTS = [
     "https://api.hubapi.com/crm/v3/objects/contacts",
 ]
 CHANGELOG_FEEDS = [
-    "https://developers.hubspot.com/blog/feed",
+    "https://developers.hubspot.com/changelog/rss.xml",
 ]
 DOCS_LINKS = [
     "https://developers.hubspot.com/docs/api/overview",
@@ -94,9 +94,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("HubSpotPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "HubSpotPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

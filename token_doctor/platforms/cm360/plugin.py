@@ -17,7 +17,7 @@ DECLARED_ENDPOINTS = [
     "https://dfareporting.googleapis.com/dfareporting/v4/userprofiles",
 ]
 CHANGELOG_FEEDS = [
-    "https://developers.google.com/google-ads/api/docs/release-notes/feed",
+    "https://developers.google.com/ads/blog/rss.xml",
 ]
 DOCS_LINKS = [
     "https://developers.google.com/doubleclick-advertisers/",
@@ -95,9 +95,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("CM360Plugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "CM360Plugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

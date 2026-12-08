@@ -10,10 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 # User must configure base URL (e.g. https://your-domain.atlassian.net)
 DECLARED_ENDPOINTS = ["{base_url}/rest/api/3/myself"]
-CHANGELOG_FEEDS = [
-    "https://developer.atlassian.com/cloud/jira/platform/feed/",
-    "https://confluence.atlassian.com/feeds/allposts.xml",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/",
     "https://developer.atlassian.com/blog",
@@ -98,9 +95,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("AtlassianPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "AtlassianPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

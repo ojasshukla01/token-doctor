@@ -2,16 +2,27 @@
 
 ## Threat model
 
-- **Local-first:** No remote server; all logic runs on the user’s machine.
+- **Local-first:** No remote server; all logic runs on the user's machine.
 - **Token handling:** Tokens are used only to call declared platform APIs (e.g. GitHub `/user`) and to derive metadata (e.g. JWT expiry). They are never sent to any token-doctor backend (there is none).
 - **Assumptions:** The OS keychain and keyring backend are trusted. Network and platform APIs are assumed hostile (TLS, no token in URLs).
 
 ## Token handling rules
 
 1. **Storage:** Tokens are stored only in the OS keychain via the `keyring` library (Keychain on macOS, Windows Credential Manager, Secret Service on Linux).
-2. **Fallback:** If the keychain is unavailable, an encrypted file fallback may be used; the user is warned. The fallback key is derived from `TOKEN_DOCTOR_FALLBACK_KEY` or a machine-specific path. Do not rely on it for high-security environments.
+2. **Fallback (opt-in, dev only):** If the keychain is unavailable, token storage **fails by default**. Set `TOKEN_DOCTOR_ALLOW_FALLBACK=1` to enable an encrypted file fallback. **NOT RECOMMENDED for production.** The fallback is XOR-based obfuscation, not AEAD; intended for development/CI only. Use `token set --env VAR` for ephemeral tokens in headless environments instead.
 3. **No token in output:** Tokens must never be printed in CLI output, logs, or reports. Only metadata (existence, fingerprint, last 4 chars, expiry when derivable) may be shown.
 4. **No token in URLs:** Tokens are sent only in `Authorization` headers, never as query or form parameters.
+
+## Plugin trust model
+
+- **Plugins are trusted code.** Each plugin receives tokens and can call external URLs. token-doctor does not sandbox plugins.
+- **Recommendation:** Review plugin source code (e.g. under `token_doctor/platforms/`) before use. Third-party plugins registered via entry points should be audited the same way.
+- **`--explain`** prints the plugin manifest (endpoints, monitored sources). Use it to see what each plugin will call. `safe-share` includes this manifest (sanitized) in the export.
+- If you add or use a plugin, ensure it never logs tokens, includes them in exception messages, or sends them to unintended hosts.
+
+## HTTP client
+
+- The HTTP client (`token_doctor.core.http_client`) **never logs Authorization headers or full request objects**. Response bodies are redacted before inclusion in exception messages. Use `--offline` to disable all network requests.
 
 ## Redaction guarantees
 

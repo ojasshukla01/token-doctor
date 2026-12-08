@@ -10,8 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://gitlab.com/api/v4/user"]
 CHANGELOG_FEEDS = [
-    "https://about.gitlab.com/feed.xml",
-    "https://about.gitlab.com/blog/feed.xml",
+    "https://about.gitlab.com/all-releases.xml",
 ]
 DOCS_LINKS = ["https://docs.gitlab.com/ee/api/", "https://about.gitlab.com/blog/"]
 
@@ -85,9 +84,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("GitLabPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "GitLabPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

@@ -6,9 +6,7 @@ import re
 from typing import Any
 
 # JWT: base64url.base64url.base64url
-JWT_PATTERN = re.compile(
-    r"\beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b"
-)
+JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b")
 # Generic bearer / API key patterns (avoid matching short strings)
 BEARER_PATTERN = re.compile(
     r"(?i)(bearer|token|api[_-]?key|authorization)\s*[:=]\s*[\"']?([A-Za-z0-9_\-\.~]+){20,}[\"']?",
@@ -30,6 +28,7 @@ def redact_string(value: str) -> str:
     out = JWT_PATTERN.sub(REDACT_PLACEHOLDER, out)
     out = BEARER_PATTERN.sub(r"\1: " + REDACT_PLACEHOLDER, out)
     out = GH_PATTERN.sub(REDACT_PLACEHOLDER, out)
+
     # Apply long-token pattern last and only to remaining long strings
     def replace_long(m: re.Match[str]) -> str:
         s = m.group(0)
@@ -56,7 +55,12 @@ def redact_dict(obj: dict[str, Any], depth: int = 0) -> dict[str, Any]:
         elif isinstance(v, dict):
             out[k] = redact_dict(v, depth + 1)
         elif isinstance(v, list):
-            out[k] = [redact_dict(x, depth + 1) if isinstance(x, dict) else (redact_string(x) if isinstance(x, str) else x) for x in v]
+            out[k] = [
+                redact_dict(x, depth + 1)
+                if isinstance(x, dict)
+                else (redact_string(x) if isinstance(x, str) else x)
+                for x in v
+            ]
         else:
             out[k] = v
     return out
