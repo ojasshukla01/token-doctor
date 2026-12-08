@@ -39,7 +39,7 @@ def events_to_ics(events: list[NormalizedEvent], title: str = "token-doctor") ->
     cal.add("version", "2.0")
     cal.add("x-wr-calname", title)
     for ev in events:
-        dt = ev.effective_date or ev.published_at
+        dt = ev.effective_date
         if not dt:
             continue
         summary = f"[{ev.platform}] {ev.title}"
@@ -58,7 +58,7 @@ def report_to_ics(report: PlatformReport, include_token_expiry: bool = True) -> 
     cal.add("version", "2.0")
     cal.add("x-wr-calname", f"token-doctor: {report.platform}")
     for ev in events:
-        dt = ev.effective_date or ev.published_at
+        dt = ev.effective_date
         if not dt:
             continue
         summary = f"[{ev.platform}] {ev.title}"
@@ -113,7 +113,11 @@ def export_ics(
             if single_file:
                 p = output_path
             else:
-                p = output_path.parent / f"{r.platform}.ics" if output_path.suffix.lower() == ".ics" else output_path / f"{r.platform}.ics"
+                p = (
+                    output_path.parent / f"{r.platform}.ics"
+                    if output_path.suffix.lower() == ".ics"
+                    else output_path / f"{r.platform}.ics"
+                )
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(report_to_ics(r))
             written.append(p)

@@ -6,17 +6,23 @@ from typing import Any
 
 from token_doctor.core.http_client import get
 from token_doctor.core.schema import CheckResult, CheckStatus, NormalizedEvent
+from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.notion.com/v1/users/me"]
-CHANGELOG_FEEDS: list[str] = []  # Notion doesn't publish a public API changelog RSS
-DOCS_LINKS = ["https://developers.notion.com/", "https://www.notion.so/notion/What-s-New-157765353f2c4705bd45474e5ba8b46c"]
+CHANGELOG_FEEDS = [
+    "https://developers.notion.com/page/changelog/rss.xml",
+]
+DOCS_LINKS = [
+    "https://developers.notion.com/",
+    "https://www.notion.so/notion/What-s-New-157765353f2c4705bd45474e5ba8b46c",
+]
 
 metadata = {
     "platform": "notion",
     "auth_types": ["oauth", "internal_integration"],
     "documentation_links": DOCS_LINKS,
     "declared_endpoints": DECLARED_ENDPOINTS,
-    "sources_monitored": [],
+    "sources_monitored": CHANGELOG_FEEDS,
     "data_collected": ["user id from /users/me"],
 }
 
@@ -76,16 +82,23 @@ def token_checks(token: str, config: Any) -> list[CheckResult]:
 
 
 def collect_changes(since: Any) -> list[NormalizedEvent]:
-    return []
+    events: list[NormalizedEvent] = []
+    for url in CHANGELOG_FEEDS:
+        events.extend(safe_fetch_feed(url, "notion", since=since))
+    return events
 
 
 def collect_status() -> None:
     return None
 
 
-plugin = type("NotionPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "NotionPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

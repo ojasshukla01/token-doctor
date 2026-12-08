@@ -10,9 +10,12 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.heroku.com/account"]
 CHANGELOG_FEEDS = [
-    "https://blog.heroku.com/feed",
+    "https://devcenter.heroku.com/changelog/feed",
 ]
-DOCS_LINKS = ["https://devcenter.heroku.com/articles/platform-api-reference", "https://blog.heroku.com"]
+DOCS_LINKS = [
+    "https://devcenter.heroku.com/articles/platform-api-reference",
+    "https://blog.heroku.com",
+]
 
 metadata = {
     "platform": "heroku",
@@ -89,9 +92,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("HerokuPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "HerokuPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

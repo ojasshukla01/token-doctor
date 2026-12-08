@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -63,6 +63,13 @@ class NormalizedEvent:
     source_type: str  # e.g. "rss", "blog", "scraped"
     raw_id: str  # stable id from source
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        # Dates without a timezone are UTC. Mixing both kinds breaks every comparison.
+        if self.published_at and self.published_at.tzinfo is None:
+            self.published_at = self.published_at.replace(tzinfo=timezone.utc)
+        if self.effective_date and self.effective_date.tzinfo is None:
+            self.effective_date = self.effective_date.replace(tzinfo=timezone.utc)
 
 
 @dataclass

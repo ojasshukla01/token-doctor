@@ -1,6 +1,5 @@
 """Tests for config loading and validation."""
 
-
 import pytest
 
 from token_doctor.core.config import (

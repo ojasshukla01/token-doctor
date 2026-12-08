@@ -10,8 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.dropboxapi.com/2/users/get_current_account"]
 CHANGELOG_FEEDS = [
-    "https://blog.dropbox.com/feed/",
-    "https://www.dropbox.com/developers/documentation/feed",  # if exists
+    "https://dropbox.tech/feed",
 ]
 DOCS_LINKS = ["https://www.dropbox.com/developers/documentation", "https://blog.dropbox.com"]
 
@@ -91,9 +90,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("DropboxPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "DropboxPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

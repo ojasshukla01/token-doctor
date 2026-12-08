@@ -125,6 +125,7 @@ def _load_config() -> Any:
     except Exception:
         config_dir = Path.home() / ".config" / "token-doctor"
         from token_doctor.core.config import TokenDoctorConfig
+
         config = TokenDoctorConfig(config_dir=config_dir)
     ensure_config_dir(config)
     init_db(config.effective_db_path)
@@ -194,7 +195,7 @@ def _get_all_events_formatted(config: Any, limit: int | None = None) -> list[str
         events = get_events(config.effective_db_path, platform=p.platform)
         for e in events:
             all_events.append((e.platform, e))
-    all_events.sort(key=lambda x: (x[1].published_at or x[1].effective_date or min_dt), reverse=True)
+    all_events.sort(key=lambda x: x[1].published_at or x[1].effective_date or min_dt, reverse=True)
     if limit is not None:
         all_events = all_events[:limit]
     lines: list[str] = []
@@ -239,6 +240,7 @@ def _get_profiles() -> list[str]:
 def _get_available_platforms() -> list[str]:
     """Return sorted list of available platform names."""
     from token_doctor.core.plugin_loader import list_platform_names
+
     return list(list_platform_names())
 
 
@@ -250,7 +252,9 @@ def _get_alerts_text(config: Any) -> str:
     for token_alert in get_token_expiry_alerts(config, within_days=30):
         lines.append(f"  [Token] {token_alert.platform}: expires in {token_alert.days_until} days")
     for sunset_alert in get_sunset_alerts(config, config.effective_db_path, within_days=30):
-        lines.append(f"  [Sunset] {sunset_alert.platform}: in {sunset_alert.days_until} days — {sunset_alert.title[:45]}")
+        lines.append(
+            f"  [Sunset] {sunset_alert.platform}: in {sunset_alert.days_until} days — {sunset_alert.title[:45]}"
+        )
     if not lines:
         return ""
     return "\n".join(lines)
@@ -265,14 +269,20 @@ def _push_platform_picker_or_message(
 ) -> None:
     """Push PlatformPickerScreen if profiles exist, else OutputScreen with message."""
     if not _get_profiles():
-        app.push_screen(OutputScreen("No profiles. Add one via: token-doctor profile add <platform>", title=output_title))
+        app.push_screen(
+            OutputScreen(
+                "No profiles. Add one via: token-doctor profile add <platform>", title=output_title
+            )
+        )
         return
-    app.push_screen(PlatformPickerScreen(
-        title=title,
-        allow_all=allow_all,
-        cmd_template=cmd_template,
-        output_title=output_title,
-    ))
+    app.push_screen(
+        PlatformPickerScreen(
+            title=title,
+            allow_all=allow_all,
+            cmd_template=cmd_template,
+            output_title=output_title,
+        )
+    )
 
 
 class OutputScreen(Screen[Any]):
@@ -477,7 +487,10 @@ class ProfilesSubmenuScreen(Screen[Any]):
             self.app.push_screen(OutputScreen(output, title="Profiles"))
         elif opt == "add":
             platforms = _get_available_platforms()
-            msg = "To add a profile, run in terminal:\n  token-doctor profile add <platform>\n\nAvailable (first 30): " + ", ".join(platforms[:30])
+            msg = (
+                "To add a profile, run in terminal:\n  token-doctor profile add <platform>\n\nAvailable (first 30): "
+                + ", ".join(platforms[:30])
+            )
             if len(platforms) > 30:
                 msg += "\n  ... and more."
             self.app.pop_screen()
@@ -486,15 +499,19 @@ class ProfilesSubmenuScreen(Screen[Any]):
             profiles = _get_profiles()
             if not profiles:
                 self.app.pop_screen()
-                self.app.push_screen(OutputScreen("No profiles. Add one first.", title="Remove profile"))
+                self.app.push_screen(
+                    OutputScreen("No profiles. Add one first.", title="Remove profile")
+                )
                 return
             self.app.pop_screen()
-            self.app.push_screen(PlatformPickerScreen(
-                title="Remove which profile?",
-                allow_all=False,
-                cmd_template=["profile", "remove", "{platform}"],
-                output_title="Remove profile",
-            ))
+            self.app.push_screen(
+                PlatformPickerScreen(
+                    title="Remove which profile?",
+                    allow_all=False,
+                    cmd_template=["profile", "remove", "{platform}"],
+                    output_title="Remove profile",
+                )
+            )
 
     def action_back(self) -> None:
         self.app.pop_screen()
@@ -532,23 +549,34 @@ class TokensSubmenuScreen(Screen[Any]):
         profiles = _get_profiles()
         if not profiles:
             self.app.pop_screen()
-            self.app.push_screen(OutputScreen("No profiles. Add one under Profiles first.", title="Tokens"))
+            self.app.push_screen(
+                OutputScreen("No profiles. Add one under Profiles first.", title="Tokens")
+            )
             return
         if opt == "set":
-            msg = "To set a token (you will be prompted securely), run in terminal:\n  token-doctor token set <platform>\n\nYour profiles: " + ", ".join(profiles)
+            msg = (
+                "To set a token (you will be prompted securely), run in terminal:\n  token-doctor token set <platform>\n\nYour profiles: "
+                + ", ".join(profiles)
+            )
             self.app.pop_screen()
             self.app.push_screen(OutputScreen(msg, title="Set token"))
             return
-        cmd_map = {"check": ["token", "check", "{platform}"], "info": ["token", "info", "{platform}"], "delete": ["token", "delete", "{platform}"]}
+        cmd_map = {
+            "check": ["token", "check", "{platform}"],
+            "info": ["token", "info", "{platform}"],
+            "delete": ["token", "delete", "{platform}"],
+        }
         if opt not in cmd_map:
             return
         self.app.pop_screen()
-        self.app.push_screen(PlatformPickerScreen(
-            title="Which platform?",
-            allow_all=False,
-            cmd_template=cmd_map[opt],
-            output_title=f"Token {opt}",
-        ))
+        self.app.push_screen(
+            PlatformPickerScreen(
+                title="Which platform?",
+                allow_all=False,
+                cmd_template=cmd_map[opt],
+                output_title=f"Token {opt}",
+            )
+        )
 
     def action_back(self) -> None:
         self.app.pop_screen()
@@ -773,7 +801,10 @@ class DashboardScreen(Screen[Any]):
                 classes="dashboard-section",
             ),
             Container(
-                Static("Recent events (sunset/deprecation show deadline)", classes="dashboard-section-title"),
+                Static(
+                    "Recent events (sunset/deprecation show deadline)",
+                    classes="dashboard-section-title",
+                ),
                 Static("", id="events"),
                 classes="dashboard-section",
             ),
@@ -804,16 +835,22 @@ class DashboardScreen(Screen[Any]):
                 table.add_row(r[0], r[1], r[2])
             self.query_one("#status-empty", Static).update("")
         else:
-            self.query_one("#status-empty", Static).update("No profiles. Run: token-doctor profile add <platform>")
+            self.query_one("#status-empty", Static).update(
+                "No profiles. Run: token-doctor profile add <platform>"
+            )
         # Alerts (30/15/7/1 day token expiry and sunset)
         alerts_text = _get_alerts_text(config)
         self.query_one("#alerts", Static).update(alerts_text if alerts_text else "  None")
         # Deadlines
         deadline_lines = _get_deadlines(config)
-        self.query_one("#deadlines", Static).update("\n".join(deadline_lines) if deadline_lines else "  None")
+        self.query_one("#deadlines", Static).update(
+            "\n".join(deadline_lines) if deadline_lines else "  None"
+        )
         # Recent events (show more on dashboard)
         event_lines = _get_recent_events(config, limit=20)
-        self.query_one("#events", Static).update("\n".join(event_lines) if event_lines else "  None")
+        self.query_one("#events", Static).update(
+            "\n".join(event_lines) if event_lines else "  None"
+        )
 
     def _show_error(self, msg: str) -> None:
         self.query_one("#status-empty", Static).update(f"[red]Error: {msg}[/red]")
@@ -869,6 +906,7 @@ def textual_available() -> bool:
     """Return True if textual is installed (for CLI to show helpful message)."""
     try:
         import textual  # noqa: F401
+
         return True
     except ImportError:
         return False

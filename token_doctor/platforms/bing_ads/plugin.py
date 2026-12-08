@@ -16,9 +16,7 @@ DECLARED_ENDPOINTS = [
     "https://api.ads.microsoft.com/v13/CustomerManagementService.svc",
     "https://login.microsoftonline.com/common/oauth2/v2.0/token",
 ]
-CHANGELOG_FEEDS = [
-    "https://ads.microsoft.com/blog/feed",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://learn.microsoft.com/en-us/advertising/",
     "https://ads.microsoft.com/blog",
@@ -59,9 +57,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("BingAdsPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "BingAdsPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

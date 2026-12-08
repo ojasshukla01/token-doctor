@@ -1,6 +1,5 @@
 """Tests for plugin loader: plugins discovered correctly (A-Z coverage)."""
 
-
 from token_doctor.core.plugin_loader import (
     get_all_plugins,
     get_plugin_metadata,

@@ -10,7 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.netlify.com/api/v1/user"]
 CHANGELOG_FEEDS = [
-    "https://www.netlify.com/blog/feed/",
+    "https://www.netlify.com/changelog/feed.xml",
 ]
 DOCS_LINKS = ["https://docs.netlify.com/api/get-started/", "https://www.netlify.com/blog"]
 
@@ -84,9 +84,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("NetlifyPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "NetlifyPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

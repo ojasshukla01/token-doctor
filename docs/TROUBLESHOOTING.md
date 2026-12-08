@@ -4,18 +4,18 @@ Common issues and how to fix them.
 
 ---
 
-## Keychain unavailable / Using encrypted file fallback
+## Keychain unavailable
 
-**Symptom:** A warning like: "Keychain unavailable. Using encrypted file fallback."
+**Symptom:** `token set` fails with "Keychain unavailable. Cannot store token." or a warning about the fallback.
 
 **Cause:** The OS keychain (macOS Keychain, Windows Credential Manager, or Linux Secret Service) is not available or not unlocked.
 
 **What to do:**
-- **macOS:** Log in to your user account and unlock the Keychain (e.g. Keychain Access app). If you're in a headless/CI environment, keychain may not be available; use the fallback or provide tokens via `token set --env VAR`.
-- **Windows:** Ensure you're logged in. Credential Manager is usually available for the current user.
-- **Linux:** Install and configure a Secret Service provider (e.g. `gnome-keyring`, `kwallet`). If none is available, token-doctor uses an encrypted file in your config directory.
+- **macOS:** Log in and unlock Keychain Access. In headless/CI, use `token set --env VAR` to pass tokens from the environment (ephemeral, not persisted).
+- **Windows:** Ensure you're logged in. Credential Manager is usually available.
+- **Linux:** Install a Secret Service provider (e.g. `gnome-keyring`, `kwallet`). In headless/CI, use `token set --env VAR`.
 
-Tokens in the fallback are still stored encrypted. Prefer the OS keychain when possible.
+**Encrypted file fallback (dev/CI only):** If keychain is unavailable and you need persistent storage, set `TOKEN_DOCTOR_ALLOW_FALLBACK=1` before `token set`. **NOT RECOMMENDED for production.** The fallback uses basic obfuscation, not strong AEAD. Prefer keychain or `--env VAR` for CI.
 
 ---
 

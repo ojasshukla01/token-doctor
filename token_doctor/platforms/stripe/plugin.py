@@ -10,7 +10,9 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 # Stripe uses Basic auth with secret key as username (password empty) or Bearer with sk_*
 DECLARED_ENDPOINTS = ["https://api.stripe.com/v1/account"]
-CHANGELOG_FEEDS: list[str] = []  # No public RSS; docs changelog is HTML
+CHANGELOG_FEEDS = [
+    "https://stripe.com/blog/feed.rss",
+]
 DOCS_LINKS = ["https://docs.stripe.com/changelog", "https://docs.stripe.com/api"]
 
 metadata = {
@@ -18,7 +20,7 @@ metadata = {
     "auth_types": ["secret_key", "publishable_key"],
     "documentation_links": DOCS_LINKS,
     "declared_endpoints": DECLARED_ENDPOINTS,
-    "sources_monitored": ["https://docs.stripe.com/changelog"],
+    "sources_monitored": CHANGELOG_FEEDS,
     "data_collected": ["account id from /v1/account", "changelog via docs URL"],
 }
 
@@ -83,9 +85,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("StripePlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "StripePlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

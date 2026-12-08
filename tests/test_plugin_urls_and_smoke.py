@@ -78,6 +78,7 @@ def minimal_config(tmp_path):
 # Catch-all URL pattern for respx (matches any http(s) URL)
 _ANY_URL = re.compile(r"^https?://")
 
+
 @respx.mock
 def test_every_plugin_token_checks_no_crash(minimal_config):
     """Call token_checks for every plugin with empty token; no uncaught exception. All HTTP mocked 401."""
@@ -115,6 +116,7 @@ def test_every_plugin_collect_changes_no_crash(minimal_config):
 def test_public_feed_reachable():
     """Verify at least one well-known public changelog feed is reachable (proves HTTP/feed stack works)."""
     import httpx
+
     # GitHub blog changelog - no auth required, stable URL
     url = "https://github.blog/changelog/feed/"
     try:

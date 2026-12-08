@@ -16,9 +16,7 @@ DECLARED_ENDPOINTS = [
     "https://a.klaviyo.com/api/lists",
     "https://a.klaviyo.com/api/metrics",
 ]
-CHANGELOG_FEEDS = [
-    "https://developers.klaviyo.com/en/blog/feed",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://developers.klaviyo.com/en/reference/api-overview",
     "https://developers.klaviyo.com/en/blog",
@@ -99,9 +97,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("KlaviyoPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "KlaviyoPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

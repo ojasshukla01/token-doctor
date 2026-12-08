@@ -23,7 +23,13 @@ def report_to_markdown(report: PlatformReport) -> str:
         lines.append("## Token checks")
         lines.append("")
         for c in report.token_checks:
-            icon = "✅" if c.status == CheckStatus.OK else "⚠️" if c.status == CheckStatus.WARNING else "❌"
+            icon = (
+                "✅"
+                if c.status == CheckStatus.OK
+                else "⚠️"
+                if c.status == CheckStatus.WARNING
+                else "❌"
+            )
             lines.append(f"- {icon} **{c.name}**: {c.message}")
             if c.endpoint_used:
                 lines.append(f"  - Endpoint: `{c.endpoint_used}`")
@@ -100,7 +106,9 @@ def report_to_html(report: PlatformReport) -> str:
 
     lines = [
         "<!DOCTYPE html>",
-        "<html><head><meta charset='utf-8'><title>token-doctor: " + html.escape(report.platform) + "</title>",
+        "<html><head><meta charset='utf-8'><title>token-doctor: "
+        + html.escape(report.platform)
+        + "</title>",
         "<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:1rem auto;padding:0 1rem;}",
         "table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ccc;padding:0.5rem;text-align:left;}",
         ".ok{color:green;} .warning{color:orange;} .error{color:red;}",
@@ -109,9 +117,17 @@ def report_to_html(report: PlatformReport) -> str:
         "<p><em>Generated: " + html.escape(report.generated_at.isoformat()) + "</em></p>",
     ]
     if report.token_checks:
-        lines.append("<h2>Token checks</h2><table><tr><th>Check</th><th>Status</th><th>Message</th></tr>")
+        lines.append(
+            "<h2>Token checks</h2><table><tr><th>Check</th><th>Status</th><th>Message</th></tr>"
+        )
         for c in report.token_checks:
-            cls = "ok" if c.status.value == "ok" else "warning" if c.status.value == "warning" else "error"
+            cls = (
+                "ok"
+                if c.status.value == "ok"
+                else "warning"
+                if c.status.value == "warning"
+                else "error"
+            )
             lines.append(
                 f"<tr><td>{html.escape(c.name)}</td><td class='{cls}'>{html.escape(c.status.value)}</td>"
                 f"<td>{html.escape(c.message)}</td></tr>"
@@ -126,10 +142,14 @@ def report_to_html(report: PlatformReport) -> str:
     if not report.events:
         lines.append("<p>No change events in cache.</p>")
     else:
-        lines.append("<table><tr><th>Title</th><th>Type</th><th>Effective date</th><th>URL</th></tr>")
+        lines.append(
+            "<table><tr><th>Title</th><th>Type</th><th>Effective date</th><th>URL</th></tr>"
+        )
         for e in report.events:
             ed = e.effective_date.date().isoformat() if e.effective_date else ""
-            url = f"<a href='{html.escape(e.url)}'>{html.escape(e.url[:50])}...</a>" if e.url else ""
+            url = (
+                f"<a href='{html.escape(e.url)}'>{html.escape(e.url[:50])}...</a>" if e.url else ""
+            )
             lines.append(
                 f"<tr><td>{html.escape(e.title)}</td><td>{html.escape(e.event_type.value)}</td>"
                 f"<td>{ed}</td><td>{url}</td></tr>"

@@ -10,7 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.cloudflare.com/client/v4/user"]
 CHANGELOG_FEEDS = [
-    "https://blog.cloudflare.com/rss/",
+    "https://developers.cloudflare.com/changelog/rss.xml",
 ]
 DOCS_LINKS = ["https://developers.cloudflare.com/api/", "https://blog.cloudflare.com"]
 
@@ -85,9 +85,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("CloudflarePlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "CloudflarePlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

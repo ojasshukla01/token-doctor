@@ -5,22 +5,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-import feedparser  # type: ignore[import-untyped]
-
 from token_doctor.core.http_client import get
 from token_doctor.core.schema import (
     CheckResult,
     CheckStatus,
     ConfidenceLevel,
-    EventType,
     NormalizedEvent,
 )
+from token_doctor.platforms.base import safe_fetch_feed
 
 # Declared endpoints and sources (manifest)
 DECLARED_ENDPOINTS = ["https://api.github.com/user"]
 CHANGELOG_FEEDS = [
     "https://github.blog/changelog/feed/",
-    "https://developer.github.com/changes/feed",  # legacy; may redirect
 ]
 DOCS_LINKS = [
     "https://docs.github.com/en/rest",
@@ -108,64 +105,13 @@ def token_checks(token: str, config: Any) -> list[CheckResult]:
     return results
 
 
-def _parse_date(entry: Any) -> datetime | None:
-    for key in ("published_parsed", "updated_parsed"):
-        val = getattr(entry, key, None)
-        if val and len(val) >= 6:
-            try:
-                from time import struct_time
-                if isinstance(val, struct_time):
-                    return datetime(*val[:6])
-            except Exception:
-                pass
-    return None
-
-
-# Shorter timeout for public RSS feeds so we don't hang on slow/unresponsive URLs
-FEED_TIMEOUT = 15.0
-
-
 def collect_changes(since: datetime | None) -> list[NormalizedEvent]:
     """Fetch GitHub changelog feeds and return normalized events."""
     events: list[NormalizedEvent] = []
-    for feed_url in CHANGELOG_FEEDS:
-        try:
-            resp = get(feed_url, timeout=FEED_TIMEOUT)
-            if resp.status_code != 200:
-                continue
-            fp = feedparser.parse(resp.content)
-            for entry in getattr(fp, "entries", []):
-                title = entry.get("title", "")
-                link = entry.get("link", "")
-                summary = entry.get("summary", "")
-                if not title:
-                    continue
-                published = _parse_date(entry)
-                if since and published and published < since:
-                    continue
-                event_type = EventType.ANNOUNCEMENT
-                effective = published
-                if any(k in title.lower() for k in ("deprecat", "sunset", "end of life")):
-                    event_type = EventType.DEPRECATION
-                elif "maintenance" in title.lower():
-                    event_type = EventType.MAINTENANCE
-                events.append(
-                    NormalizedEvent(
-                        platform="github",
-                        event_type=event_type,
-                        title=title,
-                        description=summary or "",
-                        url=link or None,
-                        published_at=published,
-                        effective_date=effective,
-                        confidence=ConfidenceLevel.HIGH,
-                        source_type="rss",
-                        raw_id=entry.get("id", link or title)[:200],
-                        metadata={},
-                    )
-                )
-        except Exception:
-            continue
+    for url in CHANGELOG_FEEDS:
+        events.extend(
+            safe_fetch_feed(url, "github", since=since, confidence=ConfidenceLevel.HIGH)
+        )
     return events
 
 
@@ -174,9 +120,13 @@ def collect_status() -> list[NormalizedEvent] | None:
     return None
 
 
-plugin = type("GitHubPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "GitHubPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

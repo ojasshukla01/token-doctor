@@ -10,8 +10,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.digitalocean.com/v2/account"]
 CHANGELOG_FEEDS = [
-    "https://www.digitalocean.com/community/blog/feed",
-    "https://blog.digitalocean.com/feed/",
+    "https://docs.digitalocean.com/release-notes/index.xml",
 ]
 DOCS_LINKS = ["https://docs.digitalocean.com/reference/api/", "https://blog.digitalocean.com"]
 
@@ -86,9 +85,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("DigitalOceanPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "DigitalOceanPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

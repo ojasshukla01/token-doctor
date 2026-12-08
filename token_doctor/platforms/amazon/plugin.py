@@ -19,7 +19,6 @@ DECLARED_ENDPOINTS = [
     "https://advertising-api-test.amazon.com/v2/profiles",
 ]
 CHANGELOG_FEEDS = [
-    "https://developer-docs.amazon.com/amazon-advertising-api/feed",
     "https://aws.amazon.com/blogs/developer/feed/",
 ]
 DOCS_LINKS = [
@@ -103,9 +102,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("AmazonPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "AmazonPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

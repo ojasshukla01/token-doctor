@@ -19,15 +19,28 @@ def _fallback_file_path(config_dir: Path) -> Path:
     return config_dir / "tokens.encrypted.json"
 
 
+def _fallback_allowed() -> bool:
+    """Return True only if user explicitly opted in via TOKEN_DOCTOR_ALLOW_FALLBACK=1."""
+    return os.environ.get("TOKEN_DOCTOR_ALLOW_FALLBACK", "").strip() == "1"
+
+
 def _warn_fallback() -> None:
     import warnings
 
     warnings.warn(
-        "Keychain unavailable. Using encrypted file fallback. "
-        "Store tokens only in OS keychain when possible.",
+        "Keychain unavailable. Using encrypted file fallback (TOKEN_DOCTOR_ALLOW_FALLBACK=1). "
+        "NOT RECOMMENDED for production. Use OS keychain or token set --env VAR instead.",
         UserWarning,
         stacklevel=2,
     )
+
+
+class KeychainUnavailableError(Exception):
+    """Raised when keychain is unavailable and fallback is not allowed."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
 
 
 def _simple_encrypt(data: str, password: str) -> bytes:
@@ -64,7 +77,7 @@ def get_fallback_password() -> str:
 
 
 def set_token(platform: str, token: str, config_dir: Path) -> None:
-    """Store token in keychain or encrypted fallback."""
+    """Store token in keychain or encrypted fallback (if TOKEN_DOCTOR_ALLOW_FALLBACK=1)."""
     global KEYRING_AVAILABLE
     try:
         keyring.set_password(SERVICE_NAME, platform, token)
@@ -72,6 +85,12 @@ def set_token(platform: str, token: str, config_dir: Path) -> None:
     except Exception:
         KEYRING_AVAILABLE = False
 
+    if not _fallback_allowed():
+        raise KeychainUnavailableError(
+            "Keychain unavailable. Cannot store token. "
+            "Options: (1) Use OS keychain. (2) Set TOKEN_DOCTOR_ALLOW_FALLBACK=1 for dev-only "
+            "file fallback (NOT RECOMMENDED). (3) Use token set --env VAR for ephemeral tokens."
+        )
     _warn_fallback()
     path = _fallback_file_path(config_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -87,13 +106,16 @@ def set_token(platform: str, token: str, config_dir: Path) -> None:
 
 
 def get_token(platform: str, config_dir: Path) -> str | None:
-    """Retrieve token from keychain or fallback."""
+    """Retrieve token from keychain or fallback (if TOKEN_DOCTOR_ALLOW_FALLBACK=1)."""
     try:
         value = keyring.get_password(SERVICE_NAME, platform)
         if value:
             return value
     except Exception:
         pass
+
+    if not _fallback_allowed():
+        return None
 
     path = _fallback_file_path(config_dir)
     if not path.exists():
@@ -123,9 +145,7 @@ def delete_token(platform: str, config_dir: Path) -> None:
             payload = json.loads(_simple_decrypt(raw, get_fallback_password()))
             payload.pop(platform, None)
             if payload:
-                path.write_bytes(
-                    _simple_encrypt(json.dumps(payload), get_fallback_password())
-                )
+                path.write_bytes(_simple_encrypt(json.dumps(payload), get_fallback_password()))
             else:
                 path.unlink()
         except Exception:

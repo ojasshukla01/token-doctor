@@ -15,9 +15,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 
 # Base URL uses datacenter: https://{dc}.api.mailchimp.com/3.0
 DECLARED_ENDPOINTS = ["https://{dc}.api.mailchimp.com/3.0/ping"]
-CHANGELOG_FEEDS = [
-    "https://mailchimp.com/developer/blog/feed/",
-]
+CHANGELOG_FEEDS: list[str] = []  # No public feed
 DOCS_LINKS = [
     "https://mailchimp.com/developer/marketing/api/",
     "https://mailchimp.com/developer/blog/",
@@ -114,9 +112,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("MailchimpPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "MailchimpPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

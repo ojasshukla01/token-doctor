@@ -50,12 +50,14 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 def _handle_errors(fn: F) -> F:
     """Decorator: catch TokenDoctorError and exit with redacted message."""
+
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
             return fn(*args, **kwargs)
         except TokenDoctorError as e:
             typer.echo(redact_string(e.message), err=True)
             raise typer.Exit(1)
+
     return wrapper  # type: ignore[return-value]
 
 
@@ -78,7 +80,9 @@ def main(
     ] = False,
     explain: Annotated[
         bool,
-        typer.Option("--explain", help="Show plugin manifest (endpoints, sources, data collected)."),
+        typer.Option(
+            "--explain", help="Show plugin manifest (endpoints, sources, data collected)."
+        ),
     ] = False,
 ) -> None:
     _config_callback(ctx, offline, explain)
@@ -215,13 +219,15 @@ def token_set(
     platform: Annotated[str, typer.Argument(help="Platform name.")],
     env: Annotated[
         str | None,
-        typer.Option("--env", "-e", help="Read token from this environment variable (e.g. GITHUB_TOKEN)."),
+        typer.Option(
+            "--env", "-e", help="Read token from this environment variable (e.g. GITHUB_TOKEN)."
+        ),
     ] = None,
 ) -> None:
     """Store token in keychain (prompted interactively or from --env)."""
     import os
 
-    from token_doctor.core.secrets import set_token
+    from token_doctor.core.secrets import KeychainUnavailableError, set_token
     from token_doctor.core.validation import validate_token_not_empty
 
     try:
@@ -247,7 +253,11 @@ def token_set(
     except TokenDoctorError as e:
         typer.echo(redact_string(e.message), err=True)
         raise typer.Exit(1)
-    set_token(platform, raw, config.config_dir)
+    try:
+        set_token(platform, raw, config.config_dir)
+    except KeychainUnavailableError as e:
+        typer.echo(e.message, err=True)
+        raise typer.Exit(1)
     typer.echo("Token stored.")
 
 
@@ -348,14 +358,23 @@ def _fetch_one_platform(
     from datetime import datetime, timedelta, timezone
 
     from token_doctor.core.cache import get_last_fetch
+
     since = get_last_fetch(db_path, platform)
-    if not since:
-        since = datetime.now(timezone.utc) - timedelta(days=365)
+    # Overlap a week so late-dated posts aren't missed; storing twice is harmless
+    since = (
+        since - timedelta(days=7) if since else datetime.now(timezone.utc) - timedelta(days=365)
+    )
     plug = plugins.get(platform)
     if not plug:
         return platform, []
     events = plug.collect_changes(since)
     return platform, events
+
+
+def _stored_message(platform: str, count: int, plugin: Any) -> str:
+    if not plugin.metadata.get("sources_monitored"):
+        return f"  {platform}: no public change feed."
+    return f"  {platform}: stored {count} events."
 
 
 @changes_app.command("fetch")
@@ -392,23 +411,30 @@ def changes_fetch(
                 try:
                     _p, events = fut.result()
                     n = upsert_events(config.effective_db_path, events)
-                    typer.echo(f"  {_p}: stored {n} events.")
+                    typer.echo(_stored_message(_p, n, plugins[_p]))
                 except Exception as e:
                     typer.echo(f"  {p}: error - {redact_string(str(e))}", err=True)
     else:
         for p in targets:
             if p not in plugins:
                 suggestion = suggest_platform(p, list_platform_names())
-                typer.echo(f"Unknown platform: {p}. Did you mean: {suggestion}?" if suggestion else f"Unknown platform: {p}", err=True)
+                typer.echo(
+                    f"Unknown platform: {p}. Did you mean: {suggestion}?"
+                    if suggestion
+                    else f"Unknown platform: {p}",
+                    err=True,
+                )
                 continue
             typer.echo(f"  Fetching {p}...", err=True)
             since = get_last_fetch(config.effective_db_path, p)
-            if not since:
-                since = datetime.now(timezone.utc) - timedelta(days=365)
+            # Overlap a week so late-dated posts aren't missed; storing twice is harmless
+            since = (
+                since - timedelta(days=7) if since else datetime.now(timezone.utc) - timedelta(days=365)
+            )
             try:
                 events = plugins[p].collect_changes(since)
                 n = upsert_events(config.effective_db_path, events)
-                typer.echo(f"  {p}: stored {n} events.")
+                typer.echo(_stored_message(p, n, plugins[p]))
             except Exception as e:
                 typer.echo(f"  {p}: error - {redact_string(str(e))}", err=True)
 
@@ -450,6 +476,7 @@ def report(
         token_metadata: dict[str, Any] = {}
         if tok:
             from token_doctor.core.secrets import token_fingerprint, token_last_four
+
             token_metadata["fingerprint"] = token_fingerprint(tok)
             token_metadata["last_four"] = token_last_four(tok)
             exp = get_jwt_expiry(tok)
@@ -484,7 +511,12 @@ def calendar_export(
     platform: Annotated[str, typer.Argument(help="Platform or 'all'.")],
     output: Annotated[
         Path,
-        typer.Option("--output", "-o", help="Output ICS file path.", default_factory=lambda: Path("token-doctor.ics")),
+        typer.Option(
+            "--output",
+            "-o",
+            help="Output ICS file path.",
+            default_factory=lambda: Path("token-doctor.ics"),
+        ),
     ],
 ) -> None:
     """Export ICS for sunsets, deadlines, maintenance, token expiry."""
@@ -509,6 +541,7 @@ def calendar_export(
         token_metadata: dict[str, Any] = {}
         if tok:
             from token_doctor.core.secrets import token_fingerprint, token_last_four
+
             token_metadata["fingerprint"] = token_fingerprint(tok)
             token_metadata["last_four"] = token_last_four(tok)
             exp = get_jwt_expiry(tok)
@@ -580,21 +613,28 @@ def status() -> None:
         typer.echo("")
         typer.echo("Alerts (30 / 15 / 7 / 1 day reminder):")
         for token_alert in token_alerts:
-            typer.echo(f"  [Token] {token_alert.platform}: expires in {token_alert.days_until} days ({token_alert.expires_at.date().isoformat()})")
+            typer.echo(
+                f"  [Token] {token_alert.platform}: expires in {token_alert.days_until} days ({token_alert.expires_at.date().isoformat()})"
+            )
         for sunset_alert in sunset_alerts:
-            typer.echo(f"  [Sunset] {sunset_alert.platform}: {sunset_alert.title[:50]} (in {sunset_alert.days_until} days)")
+            typer.echo(
+                f"  [Sunset] {sunset_alert.platform}: {sunset_alert.title[:50]} (in {sunset_alert.days_until} days)"
+            )
         if sys.stdin.isatty() and typer.confirm(
             "Export calendar to get reminders in your calendar app?", default=False
         ):
             calendar_export("all", Path(config.config_dir / "token-doctor.ics"))
+
 
 # --- dashboard ---
 @app.command()
 def dashboard() -> None:
     """Status plus recent changelog (mini status page)."""
     from datetime import datetime, timezone
+
     status()
     from token_doctor.core.cache import get_events, init_db
+
     config = _get_config()
     init_db(config.effective_db_path)
     all_events: list[Any] = []
@@ -605,18 +645,21 @@ def dashboard() -> None:
         events = get_events(config.effective_db_path, platform=p.platform)
         for e in events:
             all_events.append((e.platform, e))
-    all_events.sort(key=lambda x: (x[1].published_at or x[1].effective_date or min_dt), reverse=True)
+    all_events.sort(key=lambda x: x[1].published_at or x[1].effective_date or min_dt, reverse=True)
     typer.echo("")
     typer.echo("Recent events (last 5):")
     for platform, e in all_events[:5]:
-        pub = (e.published_at or e.effective_date)
+        pub = e.published_at or e.effective_date
         pub_str = pub.isoformat()[:10] if pub else ""
         typer.echo(f"  [{platform}] {pub_str} {e.title[:60]}")
+
 
 # --- expiring ---
 @app.command()
 def expiring(
-    days: Annotated[int, typer.Option("--days", "-d", help="Warn if token expires within this many days.")] = 7,
+    days: Annotated[
+        int, typer.Option("--days", "-d", help="Warn if token expires within this many days.")
+    ] = 7,
 ) -> None:
     """List tokens that expire within the given days (JWT exp claim only)."""
     from datetime import datetime, timezone
@@ -641,11 +684,14 @@ def expiring(
             found.append((p.platform, exp, delta))
     if not found:
         typer.echo(f"No tokens expiring within {days} days.")
-        typer.echo("(Only tokens with a JWT 'exp' claim are checked; other token types are skipped.)")
+        typer.echo(
+            "(Only tokens with a JWT 'exp' claim are checked; other token types are skipped.)"
+        )
         return
     typer.echo(f"Tokens expiring within {days} days:")
     for platform, exp, delta in found:
         typer.echo(f"  {platform}: {exp.date().isoformat()} (in {delta} days)")
+
 
 # --- doctor run ---
 doctor_app = typer.Typer(help="One-shot run: token check, fetch changes, report, calendar.")
@@ -655,12 +701,18 @@ app.add_typer(doctor_app, name="doctor")
 @doctor_app.command("run")
 def doctor_run(
     platform: Annotated[str, typer.Argument(help="Platform or 'all'.")],
-    ci: Annotated[bool, typer.Option("--ci", help="Exit 2 if any token invalid or critical sunset < 30 days.")] = False,
+    ci: Annotated[
+        bool, typer.Option("--ci", help="Exit 2 if any token invalid or critical sunset < 30 days.")
+    ] = False,
     watch: Annotated[
         int | None,
-        typer.Option("--watch", "-w", help="Run repeatedly every N seconds (e.g. 3600 for hourly)."),
+        typer.Option(
+            "--watch", "-w", help="Run repeatedly every N seconds (e.g. 3600 for hourly)."
+        ),
     ] = None,
-    notify: Annotated[bool, typer.Option("--notify", help="Echo alerts for expiring tokens or critical events.")] = False,
+    notify: Annotated[
+        bool, typer.Option("--notify", help="Echo alerts for expiring tokens or critical events.")
+    ] = False,
 ) -> None:
     """Run token check, changes fetch, report generation, calendar export."""
     import time
@@ -687,11 +739,14 @@ def doctor_run(
                 if e.effective_date and e.event_type in (EventType.SUNSET, EventType.DEPRECATION):
                     delta = (e.effective_date - datetime.now(timezone.utc)).days
                     if 0 <= delta <= 30:
-                        typer.echo(f"CI: critical event within 30 days: {e.platform} {e.title}", err=True)
+                        typer.echo(
+                            f"CI: critical event within 30 days: {e.platform} {e.title}", err=True
+                        )
                         raise typer.Exit(2)
         if notify:
             from token_doctor.core.jwt_utils import get_jwt_expiry
             from token_doctor.core.secrets import get_token
+
             config = _get_config()
             for profile in config.profiles:
                 if not profile.enabled:
@@ -727,7 +782,12 @@ def safe_share(
     platform: Annotated[str, typer.Argument(help="Platform name.")],
     output: Annotated[
         Path,
-        typer.Option("--output", "-o", help="Output bundle path (directory or zip).", default_factory=lambda: Path("token-doctor-safe-share")),
+        typer.Option(
+            "--output",
+            "-o",
+            help="Output bundle path (directory or zip).",
+            default_factory=lambda: Path("token-doctor-safe-share"),
+        ),
     ],
 ) -> None:
     """Export sanitized diagnostics bundle (no secrets)."""
@@ -789,7 +849,7 @@ def _maybe_explain(platform: str | None) -> None:
     if not GLOBAL_EXPLAIN:
         return
     plugins = _get_plugins()
-    for name, plug in (plugins.items() if platform is None else [(platform, plugins.get(platform))]):
+    for name, plug in plugins.items() if platform is None else [(platform, plugins.get(platform))]:
         if plug is None:
             continue
         meta = get_plugin_metadata(plug)

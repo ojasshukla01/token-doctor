@@ -44,10 +44,11 @@ After making changes:
 ```bash
 poetry run pytest tests -v
 poetry run ruff check token_doctor tests
+poetry run ruff format token_doctor tests
 poetry run mypy token_doctor
 ```
 
-Optional: run `token-doctor ui` and test the new flow from the menu.
+Install pre-commit hooks to auto-format and lint on commit: `pre-commit install`. Optional: run `token-doctor ui` and test the new flow from the menu.
 
 If you add a platform but forget to add it to **`PLATFORM_HINTS`**, the test **`test_platform_hints_cover_all_plugins`** will fail and remind you. Use that (and the list above) as a checklist for every new platform or plugin.
 

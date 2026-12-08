@@ -17,7 +17,9 @@ def _event_hash(event: NormalizedEvent) -> str:
     return hashlib.sha256(data.encode()).hexdigest()[:32]
 
 
-def _event_to_row(event: NormalizedEvent) -> tuple[str | None, str, str, str | None, str, str, str, str, str, str, str, str]:
+def _event_to_row(
+    event: NormalizedEvent,
+) -> tuple[str | None, str, str, str | None, str, str, str, str, str, str, str, str]:
     return (
         event.platform,
         event.event_type.value,
@@ -178,9 +180,7 @@ def get_event_counts(db_path: Path, platform: str | None = None) -> dict[str, in
                 "SELECT COUNT(*) FROM events WHERE platform = ?", (platform,)
             ).fetchone()
             return {platform: row[0]} if row else {}
-        cur = conn.execute(
-            "SELECT platform, COUNT(*) FROM events GROUP BY platform"
-        )
+        cur = conn.execute("SELECT platform, COUNT(*) FROM events GROUP BY platform")
         return dict(cur.fetchall())
     finally:
         conn.close()

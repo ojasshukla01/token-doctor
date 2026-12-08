@@ -10,9 +10,12 @@ from typing import Any
 
 from token_doctor.core.http_client import get
 from token_doctor.core.schema import CheckResult, CheckStatus, NormalizedEvent
+from token_doctor.platforms.base import safe_fetch_feed
 
 DECLARED_ENDPOINTS = ["https://api.brevo.com/v3/account"]
-CHANGELOG_FEEDS: list[str] = []
+CHANGELOG_FEEDS = [
+    "https://developers.brevo.com/changelog.rss",
+]
 DOCS_LINKS = [
     "https://developers.brevo.com/",
     "https://developers.brevo.com/changelog",
@@ -78,16 +81,23 @@ def token_checks(token: str, config: Any) -> list[CheckResult]:
 
 
 def collect_changes(since: Any) -> list[NormalizedEvent]:
-    return []
+    events: list[NormalizedEvent] = []
+    for url in CHANGELOG_FEEDS:
+        events.extend(safe_fetch_feed(url, "brevo", since=since))
+    return events
 
 
 def collect_status() -> None:
     return None
 
 
-plugin = type("BrevoPlugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "BrevoPlugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()

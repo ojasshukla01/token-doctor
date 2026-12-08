@@ -63,6 +63,7 @@ def _list_platform_names() -> list[str]:
     names: list[str] = []
     try:
         import token_doctor.platforms as platforms_pkg
+
         for _importer, modname, ispkg in pkgutil.walk_packages(
             path=platforms_pkg.__path__,
             prefix=platforms_pkg.__name__ + ".",
@@ -84,6 +85,7 @@ def _discover_platform_modules(
     result: list[tuple[str, Any]] = []
     try:
         import token_doctor.platforms as platforms_pkg
+
         for _importer, modname, ispkg in pkgutil.walk_packages(
             path=platforms_pkg.__path__,
             prefix=platforms_pkg.__name__ + ".",
@@ -139,6 +141,7 @@ def list_platform_names() -> list[str]:
     names = set(_list_platform_names())
     try:
         from importlib.metadata import entry_points
+
         eps = entry_points()
         group: Iterable[Any]
         if hasattr(eps, "select"):

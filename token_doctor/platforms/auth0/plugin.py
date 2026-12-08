@@ -12,7 +12,7 @@ from token_doctor.platforms.base import safe_fetch_feed
 # Token stored is access token; tenant can be in profile options.
 DECLARED_ENDPOINTS = ["https://{tenant}.auth0.com/userinfo"]
 CHANGELOG_FEEDS = [
-    "https://auth0.com/blog/feed/",
+    "https://auth0.com/changelog/rss.xml",
 ]
 DOCS_LINKS = ["https://auth0.com/docs/api/authentication", "https://auth0.com/blog"]
 
@@ -91,9 +91,13 @@ def collect_status() -> None:
     return None
 
 
-plugin = type("Auth0Plugin", (), {
-    "metadata": metadata,
-    "token_checks": lambda self, token, config: token_checks(token, config),
-    "collect_changes": lambda self, since: collect_changes(since),
-    "collect_status": lambda self: collect_status(),
-})()
+plugin = type(
+    "Auth0Plugin",
+    (),
+    {
+        "metadata": metadata,
+        "token_checks": lambda self, token, config: token_checks(token, config),
+        "collect_changes": lambda self, since: collect_changes(since),
+        "collect_status": lambda self: collect_status(),
+    },
+)()
